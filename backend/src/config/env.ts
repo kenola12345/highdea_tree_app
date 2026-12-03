@@ -9,6 +9,8 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   CORS_ORIGIN: z.url(),
   UPLOAD_DIR: z.string().min(1).default("./uploads"),
+  // 本番: ビルド済みフロントエンド（frontend/dist）の場所。設定すると Express が同一オリジンで配信する。開発では未設定（Vite が配信）
+  FRONTEND_DIST_DIR: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

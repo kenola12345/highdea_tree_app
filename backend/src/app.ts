@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import cookieParser from "cookie-parser";
@@ -48,7 +49,20 @@ type CreateAppOptions = {
 export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
 
-  app.use(helmet());
+  // 本番はフロントも同じオリジンから配信するため CSP を実際の使い方に合わせる:
+  // 画像はリンクプレビューの外部画像も表示し、動画は YouTube / Vimeo の埋め込みだけを許可する（standards/security.md §9.5）
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          "img-src": ["'self'", "data:", "https:"],
+          "frame-src": ["https://www.youtube-nocookie.com", "https://player.vimeo.com"],
+          // http://localhost で本番ビルドを試すときに壊れないよう、https への自動書き換えは本番だけ
+          "upgrade-insecure-requests": env.NODE_ENV === "production" ? [] : null,
+        },
+      },
+    }),
+  );
   // Cookie 認証のため credentials を許可する。origin は "*" にできないので環境変数で固定（standards/security.md §9.6）
   app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
   app.use(cookieParser());
@@ -77,6 +91,29 @@ export function createApp(options: CreateAppOptions = {}): Express {
     app.use("/api", router);
   }
   app.use("/api", apiNotFound);
+
+  // フロントエンド（SPA）を同一オリジンで配信する。/api と /uploads 以外の GET は index.html に落として React Router に任せる
+  if (env.FRONTEND_DIST_DIR) {
+    const distDir = path.resolve(env.FRONTEND_DIST_DIR);
+    if (!existsSync(path.join(distDir, "index.html"))) {
+      throw new Error(`FRONTEND_DIST_DIR has no index.html: ${distDir}`);
+    }
+    // ハッシュ付きファイルは長期キャッシュ、index.html は毎回確認させる（デプロイ後に古い画面が残らないように）
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          }
+        },
+      }),
+    );
+    app.get(/^\/(?!api(?:\/|$)|uploads(?:\/|$)|assets\/).*/, (_req, res) => {
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile(path.join(distDir, "index.html"));
+    });
+  }
 
   app.use(errorHandler);
   return app;
