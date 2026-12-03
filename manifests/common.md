@@ -350,6 +350,8 @@ model Node {
   fontSize           Int?      @map("font_size")
   textColor          String?   @map("text_color") @db.VarChar(7)
   role               NodeRole?
+  // Label on the line from the parent to this idea; NULL = no label
+  lineLabel          String?   @map("line_label") @db.VarChar(50)
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -589,7 +591,7 @@ TypeScript everywhere (`strict: true`), in an npm-workspaces monorepo: `frontend
 | IDs | `cuid` strings. Uploaded file names use `crypto.randomUUID()` instead (§6, Uploads) |
 | Time | Stored as `TIMESTAMPTZ(3)` in UTC; shown in the viewer's local time |
 | Auth | JWT in an httpOnly cookie (`access_token`), 7 days, `SameSite=Lax`, `Secure` in production. User and role loaded from the DB on every request |
-| Hosting | Frontend and API served from the same origin (in dev through the Vite proxy) so the `SameSite=Lax` cookie is always sent. **[To confirm]** the production hosting setup (e.g. one domain behind a reverse proxy) |
+| Hosting | Frontend and API served from the same origin (in dev through the Vite proxy) so the `SameSite=Lax` cookie is always sent. Production runs as **one container on Railway** (see §9.5): Express serves the built frontend, `/api` and `/uploads` from one domain |
 
 ## 8. Directory Structure（ディレクトリ構成）
 
@@ -686,6 +688,7 @@ highdea_tree_app/
 | `NODE_ENV` | `development` | `production` turns on `Secure` cookies |
 | `CORS_ORIGIN` | `http://localhost:5173` | Allowed frontend origin (not needed when going through the Vite proxy, but set for safety) |
 | `UPLOAD_DIR` | `./uploads` | Where uploaded images are stored in development |
+| `FRONTEND_DIST_DIR` | `../frontend/dist` | Production only. Folder of the built frontend; when set, Express serves it (and `index.html` for client-side routes) from the same origin. Leave unset in development |
 
 The frontend needs no environment variables in development; it calls `/api` on its own origin.
 
@@ -696,6 +699,29 @@ The frontend needs no environment variables in development; it calls `/api` on i
 | `npm test` | Vitest unit tests in all workspaces |
 | `npm run test -w backend` | Backend API tests (Vitest + Supertest) against a test database |
 | `npm run test:e2e` | Playwright E2E tests (desktop and mobile viewports). Starts the backend and frontend if they aren't running |
+
+
+### 9.5 Production Deployment (Railway)
+
+One Railway project with three parts: the app service (built from the root `Dockerfile`, config in `railway.json`), a PostgreSQL service and a volume for uploaded images.
+
+1. Create a Railway project from the GitHub repo. Add the **PostgreSQL** service.
+2. On the app service set the variables below. Use a Railway **reference variable** for `DATABASE_URL`.
+3. Attach a **volume** to the app service, mounted at `/data` (`UPLOAD_DIR=/data/uploads`). Without it uploaded images are lost on every deploy.
+4. Generate a public domain (or add a custom one). Set `CORS_ORIGIN` to that `https://` origin.
+5. Deploy. On every start the container runs `prisma migrate deploy`, then the server. Railway checks `/api/health`.
+6. Make yourself an admin: `railway run --service <app> npm run make-admin -w backend -- you@example.com` (or run it from a shell with the production `DATABASE_URL`).
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (reference to the Railway Postgres service) |
+| `JWT_SECRET` | 64 random characters (`openssl rand -hex 32`) |
+| `NODE_ENV` | `production` (`Secure` cookies; CSP `upgrade-insecure-requests`) |
+| `CORS_ORIGIN` | The public `https://` origin of the app |
+| `UPLOAD_DIR` | `/data/uploads` (set in the `Dockerfile`; must be on the volume) |
+| `FRONTEND_DIST_DIR` | `/app/frontend/dist` (set in the `Dockerfile`) |
+
+`PORT` is set by Railway. The server runs with `tsx` (no separate compile step) because `shared/` is consumed as TypeScript source. The app runs as a single instance: the daily jobs (§3.10) and the uploads volume assume one process.
 
 ## 10. Future Extensions (Out of Scope)（将来の拡張）
 
