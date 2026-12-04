@@ -23,6 +23,7 @@ import { NodeCard } from "./NodeCard";
 import { NodeCounter } from "./NodeCounter";
 import { curveMidpoint, linkGeometry, NodeLink } from "./NodeLink";
 import { useAutoCardSizes } from "./useAutoCardSizes";
+import { useFreshIds, useIsTyping } from "./useCanvasMotion";
 import { useLoadNodeDetails } from "./useNodeDetails";
 import { useVisibleNodes } from "./useVisibleNodes";
 import { useZoom } from "./useZoom";
@@ -117,6 +118,34 @@ const INITIAL_MIN_SCALE = 0.45;
  * 骨格から配置を計算し、見えている範囲のノードと線だけを SVG に描く。パン・ズームは d3-zoom、描画は React。
  * ドラッグ等の編集操作は持たず、ポインターイベントを外に渡すだけにして、エディタがこのファイルを変えずに機能を足せるようにする。
  */
+/** 静かな揺れを付ける、画面内のカード数の上限 */
+const IDLE_MAX_CARDS = 60;
+/** 線に影を付ける線の数の上限（大きなツリーでは重くなるので付けない） */
+const LINE_SHADOW_MAX = 300;
+
+/** 線がホバー中・選択中のアイデアにつながっているか */
+function touches(hoverId: string | null, selectedId: string | null, a: string, b: string): boolean {
+  return [hoverId, selectedId].some((id) => id !== null && (id === a || id === b));
+}
+
+/** 選択中のアイデアのまわりを、ほんのり明るくする */
+function SelectionGlow({ node }: { node: LaidOutNode }) {
+  const { width, height } = cardSize(node);
+  return (
+    <ellipse
+      cx={node.x}
+      cy={node.y}
+      rx={width * 0.9}
+      ry={height * 1.5}
+      fill="#F6C945"
+      opacity={0.12}
+      pointerEvents="none"
+      className="animate-fade-in"
+      data-testid="selection-glow"
+    />
+  );
+}
+
 export function TreeCanvas({
   treeId,
   nodes,
@@ -152,6 +181,9 @@ export function TreeCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const freshIds = useFreshIds(nodes);
+  const typing = useIsTyping();
   const { transform, setView, centerOn, zoomIn, zoomOut } = useZoom(svgRef, { blockPanOnNodes });
 
   // 大きさが未設定のカードは中身に合わせる（詳細が届くたびに計算し直す）
@@ -328,6 +360,8 @@ export function TreeCanvas({
   );
 
   const selected = selectedId ? layout.byId.get(selectedId) : undefined;
+  // 静かな揺れは、読める大きさのカードが少ないときだけ（多いと重くなる）
+  const idle = level === "card" && visible.length <= IDLE_MAX_CARDS;
   const selectedRect = selected
     ? (() => {
         const { width, height } = cardSize(selected);
@@ -367,6 +401,8 @@ export function TreeCanvas({
       ref={containerRef}
       className="bg-canvas relative h-full w-full touch-none overflow-hidden overscroll-none"
       data-testid="tree-canvas"
+      // ドラッグ・入力中は、静かな動きを止める（manifests/nodes.md §3.5 Living canvas）
+      data-calm={typing || (liftedIds?.size ?? 0) > 0 || undefined}
     >
       <svg
         ref={svgRef}
@@ -382,6 +418,13 @@ export function TreeCanvas({
           else if (branchId) onBranchSelect?.(branchId);
           else if (groupId) onGroupSelect?.(groupId);
           else onNodeSelect?.(nodeIdOf(e.target), e.shiftKey || e.metaKey || e.ctrlKey);
+        }}
+        onPointerOver={(e) => {
+          if (e.pointerType === "touch") return;
+          setHoverId(nodeIdOf(e.target));
+        }}
+        onPointerLeave={() => {
+          setHoverId(null);
         }}
         onDoubleClick={(e) => {
           const id = nodeIdOf(e.target);
@@ -402,6 +445,7 @@ export function TreeCanvas({
         <g
           transform={`translate(${String(transform.x)},${String(transform.y)}) scale(${String(transform.k)})`}
         >
+          {selected && <SelectionGlow node={selected} />}
           <g>
             {laidOutGroups
               .filter((g) => g.kind === "BOX")
@@ -415,7 +459,7 @@ export function TreeCanvas({
                 />
               ))}
           </g>
-          <g>
+          <g className={links.length <= LINE_SHADOW_MAX ? "canvas-line-depth" : undefined}>
             {links.map((l) => (
               <NodeLink
                 key={l.id}
@@ -425,11 +469,18 @@ export function TreeCanvas({
                 selected={l.id === selectedBranchId}
                 selectable={Boolean(onBranchSelect)}
                 dimmed={focus !== null && l.source.id !== selectedId && l.target.id !== selectedId}
+                fresh={freshIds.has(l.target.id)}
+                active={touches(hoverId, selectedId, l.source.id, l.target.id)}
+                pulseFrom={selectedId}
               />
             ))}
           </g>
           {/* つながりは枝の上に描く（枝の当たり判定に隠れて押せなくならないように） */}
-          <g>
+          <g
+            className={
+              visibleConnections.length <= LINE_SHADOW_MAX ? "canvas-line-depth" : undefined
+            }
+          >
             {visibleConnections.map((c) => (
               <ConnectionLine
                 key={c.id}
@@ -443,6 +494,9 @@ export function TreeCanvas({
                 selected={c.id === selectedConnectionId}
                 selectable={Boolean(onConnectionSelect)}
                 dimmed={focus !== null && c.a.id !== selectedId && c.b.id !== selectedId}
+                fresh={freshIds.has(c.a.id) || freshIds.has(c.b.id)}
+                active={touches(hoverId, selectedId, c.a.id, c.b.id)}
+                pulseFrom={selectedId}
               />
             ))}
           </g>
@@ -459,6 +513,8 @@ export function TreeCanvas({
                 dimmed={focus !== null && !focus.has(n.id)}
                 highlighted={n.id === highlightId || (pickedIds?.has(n.id) ?? false)}
                 lifted={liftedIds?.has(n.id) ?? false}
+                fresh={freshIds.has(n.id)}
+                idle={idle}
               />
             ))}
           </g>

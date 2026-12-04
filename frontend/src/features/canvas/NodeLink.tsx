@@ -14,6 +14,12 @@ type NodeLinkProps = {
   selectable?: boolean;
   /** 選択中のアイデアに関係ないので薄くする */
   dimmed?: boolean;
+  /** 読み込み後に加わった枝（カードのあとにふわっと出る） */
+  fresh?: boolean;
+  /** ホバー・選択中のアイデアにつながる線（少し強くする） */
+  active?: boolean;
+  /** 光が流れ出すアイデアの id（選択中のアイデア）。つながっていなければ流さない */
+  pulseFrom?: string | null;
 };
 
 type Point = { x: number; y: number };
@@ -85,6 +91,25 @@ export function LineHalo({ d }: { d: string }) {
   );
 }
 
+/** 選択中のアイデアから外へ流れる、やわらかい光の粒（破線のずれを動かす。画面上の長さなので倍率に左右されない） */
+export function LinePulse({ d, reverse }: { d: string; reverse: boolean }) {
+  return (
+    <path
+      d={d}
+      fill="none"
+      stroke="#F6C945"
+      strokeWidth={4}
+      strokeLinecap="round"
+      strokeDasharray="0.1 72"
+      vectorEffect="non-scaling-stroke"
+      pointerEvents="none"
+      className="canvas-line-pulse"
+      style={reverse ? { animationDirection: "reverse" } : undefined}
+      data-testid="line-pulse"
+    />
+  );
+}
+
 /**
  * 親ノードから子ノードへの線。落ち着いた実線の S 字曲線（端点の丸は付けない）。
  * 色は子ノードの枝の色（自分か祖先が設定した色）。エディタでは押して選べ、選ぶと色を変えられる（manifests/nodes.md §3.5）。
@@ -96,6 +121,9 @@ export const NodeLink = memo(function NodeLink({
   selected = false,
   selectable = false,
   dimmed = false,
+  fresh = false,
+  active = false,
+  pulseFrom = null,
 }: NodeLinkProps) {
   const { start, end, controls } = linkGeometry(source, target, level);
   const color = target.branchColor;
@@ -109,7 +137,11 @@ export const NodeLink = memo(function NodeLink({
       data-branch-id={selectable ? target.id : undefined}
       data-selected={selected || undefined}
       data-dimmed={dimmed || undefined}
-      className={clsx("transition-opacity duration-200", selectable && "cursor-pointer")}
+      className={clsx(
+        "transition-opacity duration-200",
+        selectable && "cursor-pointer",
+        fresh && "canvas-line-in",
+      )}
       opacity={dimmed ? 0.2 : 1}
     >
       {selectable && (
@@ -129,12 +161,15 @@ export const NodeLink = memo(function NodeLink({
         fill="none"
         stroke={color}
         // 枝（親→子）は落ち着いた実線。点線・破線はアイデア同士のつながりの種類に使う（manifests/nodes.md Line style）
-        strokeWidth={selected ? 3 : 1.75}
-        strokeOpacity={selected ? 1 : 0.85}
+        strokeWidth={selected ? 3 : active ? 2.5 : 1.75}
+        strokeOpacity={selected || active ? 1 : 0.85}
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
         pointerEvents="none"
       />
+      {level !== "dot" && (pulseFrom === source.id || pulseFrom === target.id) && (
+        <LinePulse d={d} reverse={pulseFrom === target.id} />
+      )}
       {/* 線のラベル（manifests/nodes.md Line labels）。線の色の札を線の中点に置く。点表示では出さない */}
       {target.lineLabel && level !== "dot" && (
         <LineLabel

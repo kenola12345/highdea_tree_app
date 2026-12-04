@@ -38,7 +38,7 @@ v1 is implemented: every task in `backend-tasks.md` and `frontend-tasks.md` is d
 
 - Monorepo (npm workspaces): `frontend/`, `backend/`, `shared/` (Zod schemas and types used by both)
 - TypeScript everywhere (`strict: true`)
-- Frontend: React + Vite, React Router, TanStack Query, Tailwind CSS, custom SVG + D3 for the tree canvas
+- Frontend: React + Vite, React Router, TanStack Query, Tailwind CSS, custom SVG + D3 for the tree canvas, Three.js for the landing-page 3D scene
 - Backend: Node.js + Express, Zod, Prisma, PostgreSQL (Docker Compose), JWT in httpOnly cookie, Multer for image uploads (local disk in dev)
 - IDs: `cuid` strings
 

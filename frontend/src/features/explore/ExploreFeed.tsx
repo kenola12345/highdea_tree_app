@@ -19,9 +19,14 @@ export function ExploreFeed({ data, filtered }: { data: ExploreListResponse; fil
   return (
     <>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="explore-feed">
-        {data.trees.map((tree) => (
-          <li key={tree.id} className="flex">
-            <TreeCard tree={tree} to={`/trees/${tree.id}`} owner={tree.owner} />
+        {data.trees.map((tree, i) => (
+          // 1 枚ずつ時間差で出る（動きを減らす設定では止まる）
+          <li
+            key={tree.id}
+            className="animate-pop-in flex"
+            style={{ animationDelay: `${String(Math.min(i, 11) * 50)}ms` }}
+          >
+            <TreeCard tree={tree} to={`/trees/${tree.id}`} owner={tree.owner} art />
           </li>
         ))}
       </ul>

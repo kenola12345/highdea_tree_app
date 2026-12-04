@@ -64,7 +64,7 @@ Each feature lists its business rules and where it lives: pages (P-xx) and modal
 
 
 A React SPA (React Router). Every page shares one simple header (AppHeader), in three parts:
-- **Left:** the logo (links to `/`).
+- **Left:** the logo, the sprout-with-a-face mascot (links to `/`; the same artwork as the favicon).
 - **Center:** a dark pill with "☰ Menu" and the light/dark switch (moon / sun). "Menu" opens a rounded panel under the pill (the pill then shows "✕ Close") with large links, Explore plus either Log in / Sign up (guests) or My Trees, Trash and Settings (logged-in users), and an Account section (the user's profile and Log out). `Esc`, clicking outside or opening a page closes it. On phones the panel keeps the page's 16 px side margins.
 - **Right:** the account icon (the avatar, linking to the user's profile; for guests a person icon linking to Log in), then a pill: on a tree's Editor or Viewer that the user owns, an **Edit | View** switch (`/trees/:id/edit` ↔ `/trees/:id`); for guests elsewhere, "Sign up".
 
@@ -78,7 +78,7 @@ Pages and modals of each domain are listed in its domain file. Shared pages:
 
 | ID | Screen | URL | Summary | Access |
 |---|---|---|---|---|
-| P-01 | Landing | `/` | What Highdea Tree is, sample tree image, buttons to Explore and Sign up. Logged-in users see a "Go to My Trees" button instead | Anyone |
+| P-01 | Landing | `/` | A full-screen, cute 3D scroll story (Three.js, loaded only on this page; a thin loading bar runs across the top of the stage until the first frame is drawn): the headline "Let your Highdea grow into a tree!" sits over a round little sprout with a face on a soil mound, with small see-through trees in the distance. Scrolling grows it into a bushy tree (the camera stays still) and idea cards (Core, Note, Link, Video, Image, Question) pop onto its branches; hovering or tapping a card makes it lift and wobble. Short, light progress lines (left) and "Scroll to grow" (right) sit at the bottom. First screen: Sign up (or "Go to My Trees") and Explore links; at the end, "Create your own Highdea Tree". A footer (logo, links, copyright) follows. Without WebGL only the sky-coloured background shows; with `prefers-reduced-motion` sway and blinking stop | Anyone |
 | P-11 | Not Found | any unknown URL, and any `404` from the API for a page's main resource | "This page doesn't exist or isn't public." Links to Explore and Home. Also shown for private trees and deactivated users, so their existence isn't revealed | Anyone |
 
 Routing rules:
@@ -548,6 +548,7 @@ TypeScript everywhere (`strict: true`), in an npm-workspaces monorepo: `frontend
 | Font | Nunito (variable, self-hosted with `@fontsource-variable/nunito`) | 5 | Rounded sans-serif for the friendly look; no request to a font CDN |
 | Tree layout | `d3-hierarchy` | 3.1 | Builds the hierarchy from the flat node list (`parentId`) |
 | Pan / zoom | `d3-zoom`, `d3-selection` | 3.0, 3.0 | `d3-selection` is required by `d3-zoom`. **Added in final review** |
+| 3D scene | `three` | 0.187 | Landing page only (P-01). Loaded with the page; paused when off screen or the tab is hidden |
 | Gestures | Pointer Events (browser API) | — | One code path for mouse, touch and pen (§4.3) |
 | Validation | Zod (from `shared/`) | 4.6 | Same schemas as the backend |
 
@@ -646,6 +647,7 @@ highdea_tree_app/
     │   │   ├── canvas/       # TreeCanvas, NodeCard, NodeToolbar, MiniMap, ZoomControls, lazy details, gestures
     │   │   ├── nodes/        # M-04 Node Editor, M-05 Add Branch, M-06 Delete Node, M-10 Media Viewer, M-12 Node Details
     │   │   ├── categories/   # category picker, M-07 Category Form, M-08 Delete Category
+    │   │   ├── landing/      # GrowingTree: the 3D sprout-to-tree scene on P-01 (Three.js), tree data
     │   │   ├── explore/      # feed, search, category chips
     │   │   ├── trash/        # trash list, restore
     │   │   ├── settings/     # Profile, Account and Categories tabs, M-11 Delete Account
