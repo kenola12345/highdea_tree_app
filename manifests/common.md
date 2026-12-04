@@ -591,7 +591,7 @@ TypeScript everywhere (`strict: true`), in an npm-workspaces monorepo: `frontend
 | IDs | `cuid` strings. Uploaded file names use `crypto.randomUUID()` instead (§6, Uploads) |
 | Time | Stored as `TIMESTAMPTZ(3)` in UTC; shown in the viewer's local time |
 | Auth | JWT in an httpOnly cookie (`access_token`), 7 days, `SameSite=Lax`, `Secure` in production. User and role loaded from the DB on every request |
-| Hosting | Frontend and API served from the same origin (in dev through the Vite proxy) so the `SameSite=Lax` cookie is always sent. Production runs as **one container on Railway** (see §9.5): Express serves the built frontend, `/api` and `/uploads` from one domain |
+| Hosting | Frontend and API served from the same origin (in dev through the Vite proxy) so the `SameSite=Lax` cookie is always sent. Production runs as **one container on Railway** (see §9.5): Express serves the built frontend, `/api` and `/uploads` from one domain. In production Express trusts exactly one proxy (`trust proxy` = 1), so the per-IP rate limits use the visitor's real IP from `X-Forwarded-For` instead of Railway's proxy address |
 
 ## 8. Directory Structure（ディレクトリ構成）
 

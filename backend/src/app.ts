@@ -49,6 +49,10 @@ type CreateAppOptions = {
 export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
 
+  // 本番は Railway のプロキシの後ろにいるため、そのままだと全員が同じIPに見えてレート制限（IP単位）が全員で共有される。
+  // 手前のプロキシ1段だけを信頼して X-Forwarded-For から本当のIPを取る（段数を増やすと偽装できるので 1 に固定）
+  if (env.NODE_ENV === "production") app.set("trust proxy", 1);
+
   // 本番はフロントも同じオリジンから配信するため CSP を実際の使い方に合わせる:
   // 画像はリンクプレビューの外部画像も表示し、動画は YouTube / Vimeo の埋め込みだけを許可する（standards/security.md §9.5）
   app.use(
