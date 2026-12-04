@@ -1,13 +1,18 @@
 import type { ConnectionKind, NodeConnection } from "@highdea/shared";
 import clsx from "clsx";
-import { memo } from "react";
+import { type CSSProperties, memo } from "react";
 
 import type { LaidOutNode } from "./layout";
-import { curveMidpoint, LineHalo, linkGeometry } from "./NodeLink";
+import { curveMidpoint, LineHalo, LinePulse, linkGeometry } from "./NodeLink";
 import type { DetailLevel } from "./viewport";
 
 /** つながりの線の既定の色（枝より少し濃い緑がかった灰色）。色を選んでいなければこの色 */
 export const CONNECTION_COLOR = "#7A9283";
+
+/** 破線の 1 周期の長さ（行進が切れ目なく繰り返すように、周期ぶんだけ動かす） */
+function dashPeriod(dash: string): number {
+  return dash.split(" ").reduce((sum, part) => sum + Number(part), 0);
+}
 
 /** 種類ごとの線の模様と太さ（manifests/nodes.md §3.5 Connections Relationship type） */
 const KIND_STYLE: Record<ConnectionKind, { dash: string | undefined; width: number }> = {
@@ -43,6 +48,11 @@ type ConnectionLineProps = {
   selectable: boolean;
   /** 選択中のアイデアに関係ないので薄くする */
   dimmed?: boolean;
+  fresh?: boolean;
+  /** ホバー・選択中のアイデアにつながる線（少し強くする） */
+  active?: boolean;
+  /** 光が流れ出すアイデアの id（選択中のアイデア）。つながっていなければ流さない */
+  pulseFrom?: string | null;
 };
 
 const n = (v: number) => String(Math.round(v * 10) / 10);
@@ -82,6 +92,9 @@ export const ConnectionLine = memo(function ConnectionLine({
   selected,
   selectable,
   dimmed = false,
+  fresh = false,
+  active = false,
+  pulseFrom = null,
 }: ConnectionLineProps) {
   const [first, second] = ordered(a, b);
   const geometry = linkGeometry(first, second, level);
@@ -110,7 +123,11 @@ export const ConnectionLine = memo(function ConnectionLine({
       data-kind={kind}
       data-selected={selected || undefined}
       data-dimmed={dimmed || undefined}
-      className={clsx("transition-opacity duration-200", selectable && "cursor-pointer")}
+      className={clsx(
+        "transition-opacity duration-200",
+        selectable && "cursor-pointer",
+        fresh && "canvas-line-in",
+      )}
       opacity={dimmed ? 0.18 : 1}
     >
       {selectable && (
@@ -129,12 +146,18 @@ export const ConnectionLine = memo(function ConnectionLine({
         d={d}
         fill="none"
         stroke={stroke}
-        strokeWidth={selected ? style.width + 1 : style.width}
+        strokeWidth={selected || active ? style.width + 1 : style.width}
         strokeDasharray={style.dash}
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
         pointerEvents="none"
+        // 点線・破線は、ゆっくり行進させる（実線は動かさない）
+        className={style.dash && !selected ? "canvas-line-march" : undefined}
+        style={style.dash ? ({ "--period": dashPeriod(style.dash) } as CSSProperties) : undefined}
       />
+      {level !== "dot" && (pulseFrom === first.id || pulseFrom === second.id) && (
+        <LinePulse d={d} reverse={pulseFrom === second.id} />
+      )}
       {head && <path d={head} fill={stroke} pointerEvents="none" data-testid="connection-arrow" />}
       {mid && (
         <g pointerEvents="none" data-testid="connection-vs">

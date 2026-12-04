@@ -8,6 +8,7 @@ import { Spinner } from "../components/Spinner";
 import { CategoryChips } from "../features/explore/CategoryChips";
 import { ExploreFeed } from "../features/explore/ExploreFeed";
 import { ExploreSearch } from "../features/explore/ExploreSearch";
+import { HeroTrees } from "../features/explore/HeroTrees";
 
 /** Explore（P-07）: 全ユーザーの公開ツリー。検索・カテゴリ・ページは URL に持ち、共有や再読み込みで同じ一覧を開ける */
 export default function ExplorePage() {
@@ -30,10 +31,13 @@ export default function ExplorePage() {
 
   return (
     <PageContainer>
-      <h1 className="text-2xl font-bold">Explore</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Public idea trees from everyone. Find inspiration and see how others think.
-      </p>
+      <header className="from-brand-100 relative overflow-hidden rounded-2xl bg-gradient-to-br to-[#7dbb4f]/15 px-5 py-7 md:px-8 md:py-9">
+        <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">Explore</h1>
+        <p className="mt-2 max-w-md text-sm text-slate-700 md:text-base">
+          Public idea trees from everyone. Find inspiration and see how others think.
+        </p>
+        <HeroTrees />
+      </header>
       <div className="mt-6 space-y-3">
         <ExploreSearch
           value={q}

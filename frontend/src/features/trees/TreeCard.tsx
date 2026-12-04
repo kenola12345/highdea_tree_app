@@ -1,9 +1,11 @@
 import type { TreeCategoryRef, TreeOwnerRef, TreeVisibility } from "@highdea/shared";
+import clsx from "clsx";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { formatRelative } from "../../lib/dates";
 import { CategoryChip } from "../categories/CategoryChip";
+import { TreeArt } from "./TreeArt";
 import { VisibilityBadge } from "./VisibilityBadge";
 
 type TreeCardProps = {
@@ -23,15 +25,35 @@ type TreeCardProps = {
   owner?: TreeOwnerRef;
   /** マイツリーでの「…」メニューなど */
   menu?: ReactNode;
+  /** 上部に小さな木の絵を出し、ホバーで持ち上げる（Explore） */
+  art?: boolean;
 };
 
 /** ツリーのカード。マイツリー・Explore・公開プロフィールで共通に使う */
-export function TreeCard({ tree, to, owner, menu }: TreeCardProps) {
+export function TreeCard({ tree, to, owner, menu, art = false }: TreeCardProps) {
+  const tint = tree.categories[0]?.color;
   return (
     <article
       data-testid="tree-card"
-      className="bg-surface relative flex w-full flex-col rounded-xl border border-slate-200 p-4 shadow-sm transition hover:border-slate-300 hover:shadow"
+      className={clsx(
+        "bg-surface relative flex w-full flex-col rounded-xl border border-slate-200 p-4 shadow-sm transition hover:border-slate-300 hover:shadow",
+        art &&
+          "group/art overflow-hidden pt-0 hover:-translate-y-1 hover:shadow-lg hover:shadow-[#7dbb4f]/20",
+      )}
     >
+      {art && (
+        // 上部の木の絵。カードの端まで広げ、うっすら色を敷く
+        <div
+          className="-mx-4 mb-3 bg-gradient-to-b from-transparent to-[#7dbb4f]/10"
+          style={
+            tint
+              ? { backgroundImage: `linear-gradient(to bottom, transparent, ${tint}22)` }
+              : undefined
+          }
+        >
+          <TreeArt seed={tree.id} nodeCount={tree.nodeCount} color={tint} />
+        </div>
+      )}
       <div className="flex items-start gap-2">
         <h3 className="min-w-0 flex-1 text-base font-semibold break-words">
           <Link to={to} className="after:absolute after:inset-0 hover:underline">

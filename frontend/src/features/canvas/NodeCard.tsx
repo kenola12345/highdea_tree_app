@@ -1,6 +1,13 @@
 import type { NodeStylePreset } from "@highdea/shared";
 import clsx from "clsx";
-import { type CSSProperties, memo, useLayoutEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  memo,
+  type PointerEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { OpenLink } from "../../components/OpenLink";
 import { readableTextColor } from "../categories/CategoryChip";
@@ -43,6 +50,10 @@ type NodeCardProps = {
   highlighted?: boolean;
   /** ドラッグで持ち上げている枝 */
   lifted?: boolean;
+  /** 読み込み後に加わったアイデア（ぽんっと弾んで出る） */
+  fresh?: boolean;
+  /** 静かな揺れ（浮く・息をする）を付ける。カードが多いときは付けない */
+  idle?: boolean;
 };
 
 type Appearance = ReturnType<typeof cardAppearance>;
@@ -56,6 +67,33 @@ const SHAPE_CLASS: Record<LaidOutNode["shape"], string> = {
   // 楕円は角が大きく欠けるので、中身を中央に寄せる（余白は shapePadding）
   ELLIPSE: "rounded-[50%] justify-center text-center",
 };
+
+/** ホバー中のカードを、ポインターの側へ少し傾ける（最大 2.5 度）。タッチでは傾けない（直接 style の変数を更新し、再描画しない） */
+function tiltTowards(e: PointerEvent<HTMLDivElement>) {
+  if (e.pointerType === "touch") return;
+  const el = e.currentTarget;
+  const box = el.getBoundingClientRect();
+  if (box.width === 0 || box.height === 0) return;
+  const px = (e.clientX - box.left) / box.width;
+  const py = (e.clientY - box.top) / box.height;
+  el.style.setProperty("--ry", `${String((px - 0.5) * 5)}deg`);
+  el.style.setProperty("--rx", `${String((0.5 - py) * 5)}deg`);
+  el.style.setProperty("--hx", `${String(px * 100)}%`);
+  el.style.setProperty("--hy", `${String(py * 100)}%`);
+}
+
+function resetTilt(e: PointerEvent<HTMLDivElement>) {
+  const el = e.currentTarget;
+  el.style.setProperty("--rx", "0deg");
+  el.style.setProperty("--ry", "0deg");
+}
+
+/** カードごとに浮くタイミングをずらす（id から 0〜5 秒） */
+function floatDelay(id: string): number {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return -((h % 50) / 10);
+}
 
 /** 題名が何行まで入るか（カードの高さから。行の高さ・上下の余白はおおよその値） */
 function titleLines(height: number, lineHeight: number): number {
@@ -95,6 +133,8 @@ export const NodeCard = memo(function NodeCard({
   dimmed = false,
   highlighted = false,
   lifted = false,
+  fresh = false,
+  idle = false,
 }: NodeCardProps) {
   const { width, height } = cardSize(node);
   const padding = shapePadding(node.shape, width, height);
@@ -139,72 +179,93 @@ export const NodeCard = memo(function NodeCard({
       width={width}
       height={height}
       data-node-id={node.id}
-      className="overflow-visible transition-opacity duration-200"
-      style={{ opacity: dimmed ? 0.28 : 1 }}
+      className="overflow-visible transition-[opacity,filter] duration-200"
+      style={{ opacity: dimmed ? 0.28 : 1, filter: dimmed ? "blur(1.2px)" : undefined }}
     >
+      {/* 外側の div が浮く・息をする（transform）。内側のカードは出現・持ち上げ・ホバーを受け持つ */}
       <div
-        data-testid="node-card"
-        data-node-type={node.type}
-        data-shape={node.shape}
-        data-role={node.role ?? undefined}
-        data-dimmed={dimmed || undefined}
-        aria-selected={selected}
-        // 背景・文字・枠はプリセットと種類から（選んだカードの色・文字の色が優先: cardAppearance）
-        style={{
-          background: look.background,
-          color: look.text,
-          border: look.border,
-          // 中心と種類（Core / Important / Supporting）の外側の輪。選択の輪（box-shadow の ring）とぶつからないよう outline で描く
-          ...(look.halo && {
-            outline: `${String(look.halo.width)}px solid ${look.halo.color}`,
-            outlineOffset: 0,
-          }),
-          // 形に合わせた余白（ピル・円は大きさに応じて、丸い部分に文字がかからない値）
-          paddingInline: padding.x,
-          paddingBlock: padding.y,
-        }}
         className={clsx(
-          "relative flex h-full w-full cursor-pointer items-center gap-2.5 overflow-hidden shadow-sm select-none",
-          SHAPE_CLASS[node.shape],
-          selected && (node.isRoot ? "ring-brand-300 ring-4" : "ring-brand-500 ring-2"),
-          highlighted && "ring-sun ring-4",
-          lifted && "opacity-90 shadow-xl",
+          "canvas-depth h-full w-full",
+          selected && "canvas-depth-selected",
+          node.isRoot && "canvas-depth-root",
+          idle && (node.isRoot ? "canvas-card-breathe" : "canvas-card-float"),
         )}
+        style={
+          idle && !node.isRoot ? { animationDelay: `${String(floatDelay(node.id))}s` } : undefined
+        }
       >
-        {/* 「Important」は左に差し色の帯 */}
-        {node.role === "IMPORTANT" && look.accent && (
+        <div
+          data-testid="node-card"
+          onPointerMove={tiltTowards}
+          onPointerLeave={resetTilt}
+          data-node-type={node.type}
+          data-shape={node.shape}
+          data-role={node.role ?? undefined}
+          data-dimmed={dimmed || undefined}
+          aria-selected={selected}
+          // 背景・文字・枠はプリセットと種類から（選んだカードの色・文字の色が優先: cardAppearance）
+          style={{
+            background: look.background,
+            color: look.text,
+            border: look.border,
+            // 中心と種類（Core / Important / Supporting）の外側の輪。選択の輪（box-shadow の ring）とぶつからないよう outline で描く
+            ...(look.halo && {
+              outline: `${String(look.halo.width)}px solid ${look.halo.color}`,
+              outlineOffset: 0,
+            }),
+            // 形に合わせた余白（ピル・円は大きさに応じて、丸い部分に文字がかからない値）
+            paddingInline: padding.x,
+            paddingBlock: padding.y,
+          }}
+          className={clsx(
+            "canvas-tilt group/card relative flex h-full w-full cursor-pointer items-center gap-2.5 overflow-hidden transition-[transform,scale,rotate,box-shadow] duration-150 select-none hover:scale-[1.008]",
+            fresh && "canvas-card-pop",
+            SHAPE_CLASS[node.shape],
+            selected && (node.isRoot ? "ring-brand-300 ring-4" : "ring-brand-500 ring-2"),
+            highlighted && "ring-sun ring-4",
+            lifted && "scale-[1.04] -rotate-1 opacity-90 shadow-2xl",
+          )}
+        >
+          {/* ポインターを追う、ごく淡いハイライト（傾きと一緒に出る） */}
           <span
             aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-1"
-            style={{ background: look.accent }}
+            className="canvas-sheen pointer-events-none absolute inset-0 z-10"
           />
-        )}
-        {level === "title" ? (
-          // 縮小して題名だけを出すときも、種類の印は残して大事なアイデアが目に入るようにする
-          <div className="min-w-0 flex-1">
-            {!node.isRoot && node.role && (
+          {/* 「Important」は左に差し色の帯 */}
+          {node.role === "IMPORTANT" && look.accent && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 w-1"
+              style={{ background: look.accent }}
+            />
+          )}
+          {level === "title" ? (
+            // 縮小して題名だけを出すときも、種類の印は残して大事なアイデアが目に入るようにする
+            <div className="min-w-0 flex-1">
+              {!node.isRoot && node.role && (
+                <p
+                  data-testid="card-role"
+                  className="mb-0.5 text-xs font-extrabold tracking-[0.08em] uppercase"
+                  style={{ color: look.accent ?? undefined }}
+                >
+                  {ROLE_INFO[node.role].icon} {ROLE_INFO[node.role].label}
+                </p>
+              )}
               <p
-                data-testid="card-role"
-                className="mb-0.5 text-xs font-extrabold tracking-[0.08em] uppercase"
-                style={{ color: look.accent ?? undefined }}
+                className={clsx(node.isRoot ? "text-xl" : "text-lg")}
+                style={{
+                  fontFamily: look.titleFont,
+                  fontWeight: look.titleWeight,
+                  ...clampStyle(titleLines(height - (node.role ? 18 : 0), node.isRoot ? 28 : 26)),
+                }}
               >
-                {ROLE_INFO[node.role].icon} {ROLE_INFO[node.role].label}
+                {node.title}
               </p>
-            )}
-            <p
-              className={clsx(node.isRoot ? "text-xl" : "text-lg")}
-              style={{
-                fontFamily: look.titleFont,
-                fontWeight: look.titleWeight,
-                ...clampStyle(titleLines(height - (node.role ? 18 : 0), node.isRoot ? 28 : 26)),
-              }}
-            >
-              {node.title}
-            </p>
-          </div>
-        ) : (
-          <CardContent treeId={treeId} node={node} width={width} height={height} look={look} />
-        )}
+            </div>
+          ) : (
+            <CardContent treeId={treeId} node={node} width={width} height={height} look={look} />
+          )}
+        </div>
       </div>
     </foreignObject>
   );

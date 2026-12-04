@@ -387,15 +387,22 @@ export function Avatar({
 
 /** ロゴ: インクの角丸の四角に、黄色の「H」（アプリ全体で1か所だけの差し色） */
 export function Logo({ className }: { className?: string }) {
+  // 土から出る小さな芽（ふたばの葉と、かわいい顔）。public/favicon.svg と同じ絵
   return (
-    <span
+    <svg
       aria-hidden="true"
-      className={clsx(
-        "bg-deep text-sun grid size-8 place-items-center rounded-[10px] text-base leading-none font-black dark:ring-1 dark:ring-white/15",
-        className,
-      )}
+      viewBox="0 0 32 32"
+      className={clsx("size-8 rounded-[10px] dark:ring-1 dark:ring-white/15", className)}
     >
-      H
-    </span>
+      <rect width="32" height="32" rx="10" fill="#1c3a2a" />
+      <rect x="12.5" y="14" width="7" height="12.5" rx="3.2" fill="#d9a877" />
+      <path d="M16 14.6C16 10 13 7.5 8 8C8 12.5 10.5 15 16 14.6Z" fill="#7dbb4f" />
+      <path d="M16 14C16 9.5 19 6.5 24 7C24 11.5 21.5 14.5 16 14Z" fill="#b6dcbf" />
+      <ellipse cx="16" cy="26.6" rx="9" ry="2.4" fill="#a47148" />
+      <circle cx="14.1" cy="19" r="1" fill="#2a1a10" />
+      <circle cx="17.9" cy="19" r="1" fill="#2a1a10" />
+      <circle cx="12.9" cy="21.3" r="1.1" fill="#ff9eb5" />
+      <circle cx="19.1" cy="21.3" r="1.1" fill="#ff9eb5" />
+    </svg>
   );
 }
