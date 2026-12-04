@@ -11,6 +11,7 @@ import { type CanvasApi, TreeCanvas } from "../features/canvas/TreeCanvas";
 import { ViewerHeader } from "../features/explore/ViewerHeader";
 import { type MediaNode, MediaViewerModal } from "../features/nodes/MediaViewerModal";
 import { NodeDetailsPanel } from "../features/nodes/NodeDetailsPanel";
+import { useDocumentMeta } from "../lib/useDocumentMeta";
 import { NotFound } from "./NotFoundPage";
 
 /**
@@ -21,6 +22,7 @@ export default function TreeViewerPage() {
   const { id = "" } = useParams();
   const { data, isPending, isError, notFound, refetch } = useTree(id);
   const { isAdmin } = useMe();
+  useDocumentMeta(data?.tree.title ?? null, data?.tree.description);
   const apiRef = useRef<CanvasApi | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [media, setMedia] = useState<MediaNode | null>(null);

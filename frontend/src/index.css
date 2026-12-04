@@ -348,3 +348,14 @@ body {
     display: none;
   }
 }
+
+/* キーボードで操作しているときの、見えるフォーカスの輪（マウスのクリックでは出ない）。ダークでは明るい緑 */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #1c3a2a;
+    outline-offset: 2px;
+  }
+  .dark :focus-visible {
+    outline-color: #9be564;
+  }
+}

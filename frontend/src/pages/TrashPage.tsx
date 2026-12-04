@@ -8,9 +8,11 @@ import { PageContainer } from "../components/PageContainer";
 import { Pagination } from "../components/Pagination";
 import { Spinner } from "../components/Spinner";
 import { TrashList } from "../features/trash/TrashList";
+import { useDocumentMeta } from "../lib/useDocumentMeta";
 
 /** ゴミ箱（P-09）: 削除したツリーは10日間ここにあり、その間は復元できる */
 export default function TrashPage() {
+  useDocumentMeta("Trash");
   const [searchParams] = useSearchParams();
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const { data, isPending, isError, refetch } = useTrash(page);

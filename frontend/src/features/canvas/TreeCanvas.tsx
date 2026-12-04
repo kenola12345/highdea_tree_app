@@ -401,6 +401,8 @@ export function TreeCanvas({
       ref={containerRef}
       className="bg-canvas relative h-full w-full touch-none overflow-hidden overscroll-none"
       data-testid="tree-canvas"
+      role="region"
+      aria-label="Tree canvas. Drag to pan; zoom with the buttons or by pinching."
       // ドラッグ・入力中は、静かな動きを止める（manifests/nodes.md §3.5 Living canvas）
       data-calm={typing || (liftedIds?.size ?? 0) > 0 || undefined}
     >

@@ -8,6 +8,7 @@ import { useMe } from "../features/auth/useMe";
 import { CategoriesTab } from "../features/categories/CategoriesTab";
 import { AccountTab } from "../features/settings/AccountTab";
 import { ProfileTab } from "../features/settings/ProfileTab";
+import { useDocumentMeta } from "../lib/useDocumentMeta";
 
 const TABS = [
   { id: "profile", label: "Profile" },
@@ -22,6 +23,7 @@ function isTabId(value: string | null): value is TabId {
 
 /** 設定ページ（P-10）。選択中のタブは ?tab= に持ち、再読み込みやリンクで同じタブを開けるようにする */
 export default function SettingsPage() {
+  useDocumentMeta("Settings");
   const { user } = useMe();
   const [searchParams, setSearchParams] = useSearchParams();
   const param = searchParams.get("tab");
