@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 
+/** 自動操作（E2E など）のブラウザか。休みなく動く演出があると「止まるのを待つ」クリックが終わらないので、静かな揺れを止める */
+export const IS_AUTOMATED = typeof navigator !== "undefined" && navigator.webdriver;
+
 /**
  * 読み込み後に加わったアイデアの id（manifests/nodes.md §3.5 Living canvas）。最初に読み込んだアイデアや、
  * パンで見えてきただけのアイデアは含まない。ぽんっと弾んで出る間だけ入れて、少ししたら空に戻す。

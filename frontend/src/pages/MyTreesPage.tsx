@@ -16,9 +16,11 @@ import { NewTreeModal } from "../features/trees/NewTreeModal";
 import { TreeCard } from "../features/trees/TreeCard";
 import { TreeCardMenu } from "../features/trees/TreeCardMenu";
 import { type EditableTree, TreeSettingsModal } from "../features/trees/TreeSettingsModal";
+import { useDocumentMeta } from "../lib/useDocumentMeta";
 
 /** マイツリー（P-04）: 自分のツリーの一覧、カテゴリ絞り込み、ページ送り、作成・設定・ゴミ箱移動 */
 export default function MyTreesPage() {
+  useDocumentMeta("My trees");
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const categoryId = searchParams.get("category") ?? undefined;

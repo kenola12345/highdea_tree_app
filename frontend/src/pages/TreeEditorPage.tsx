@@ -75,6 +75,7 @@ import { NodeEditorModal } from "../features/nodes/NodeEditorModal";
 import type { NodeType } from "../features/nodes/nodeForm";
 import { MoveToTrashModal } from "../features/trees/MoveToTrashModal";
 import { TreeSettingsModal } from "../features/trees/TreeSettingsModal";
+import { useDocumentMeta } from "../lib/useDocumentMeta";
 import { NotFound } from "./NotFoundPage";
 
 /** キャンバスの項目の大きさの範囲（ボックスと、付箋・文字: manifests/nodes.md §3.5 Add menu and canvas items） */
@@ -119,6 +120,7 @@ function Editor({
   treeId: string;
   data: NonNullable<ReturnType<typeof useTree>["data"]>;
 }) {
+  useDocumentMeta(`Editing ${data.tree.title}`);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const toast = useToast();

@@ -234,7 +234,7 @@ export function AddMenu({ onChoose }: { onChoose: (choice: AddChoice) => void })
           data-testid="add-menu"
           className="bg-surface animate-pop-in absolute right-0 bottom-full mb-2 w-60 origin-bottom-right rounded-2xl border border-slate-200 p-2 shadow-xl"
         >
-          <p className="px-2.5 pt-1 pb-1 text-xs font-semibold text-slate-400">Ideas</p>
+          <p className="px-2.5 pt-1 pb-1 text-xs font-semibold text-slate-500">Ideas</p>
           {IDEAS.map((i) => (
             <button
               key={i.type}
@@ -253,7 +253,7 @@ export function AddMenu({ onChoose }: { onChoose: (choice: AddChoice) => void })
             </button>
           ))}
           <hr className="my-1.5 border-slate-200" />
-          <p className="px-2.5 pt-1 pb-1 text-xs font-semibold text-slate-400">On the canvas</p>
+          <p className="px-2.5 pt-1 pb-1 text-xs font-semibold text-slate-500">On the canvas</p>
           {ITEMS.map((i) => (
             <button
               key={i.item}

@@ -4,12 +4,14 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { AuthCard } from "../features/auth/AuthCard";
 import { LoginForm } from "../features/auth/LoginForm";
 import { isSafeNextPath } from "../lib/urls";
+import { useDocumentMeta } from "../lib/useDocumentMeta";
 
 /**
  * ログインページ。成功したら ?next= のページ（ログインが必要で送られてきた元の画面）へ、なければ /me へ。
  * next は自サイト内のパスだけ受け付け、外部サイトへ飛ばされないようにする。
  */
 export default function LoginPage() {
+  useDocumentMeta("Log in");
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const next = searchParams.get("next");

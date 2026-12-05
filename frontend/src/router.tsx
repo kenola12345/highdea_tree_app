@@ -1,3 +1,4 @@
+import { type RefObject, useEffect, useRef, useState } from "react";
 import {
   Navigate,
   Outlet,
@@ -23,14 +24,51 @@ import TreeEditorPage from "./pages/TreeEditorPage";
 import TreeViewerPage from "./pages/TreeViewerPage";
 import UserProfilePage from "./pages/UserProfilePage";
 
-/** 全ページ共通の枠（ヘッダー＋本文） */
+/**
+ * 画面を移ったことを、スクリーンリーダーとキーボードの利用者に伝える。
+ * 移動のたびに本文へフォーカスを移し（先頭へ戻る手間を省く）、新しいページの題名を読み上げる。最初の表示では何もしない。
+ */
+function RouteAnnouncer({ mainRef }: { mainRef: RefObject<HTMLElement | null> }) {
+  const { pathname } = useLocation();
+  const [announcement, setAnnouncement] = useState("");
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    mainRef.current?.focus({ preventScroll: true });
+    // ページが題名を設定し終えてから読む
+    const timer = window.setTimeout(() => {
+      setAnnouncement(document.title);
+    }, 150);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [pathname, mainRef]);
+  return (
+    <p role="status" aria-live="polite" className="sr-only">
+      {announcement}
+    </p>
+  );
+}
+
+/** 全ページ共通の枠（スキップリンク＋ヘッダー＋本文） */
 function RootLayout() {
+  const mainRef = useRef<HTMLElement>(null);
   return (
     <div className="flex min-h-dvh flex-col">
+      <a
+        href="#main"
+        className="bg-surface text-brand-700 focus-visible:ring-brand-500 sr-only z-50 rounded-full px-4 py-2 text-sm font-bold shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus-visible:ring-2"
+      >
+        Skip to main content
+      </a>
       <AppHeader />
-      <main className="flex flex-1 flex-col">
+      <main id="main" ref={mainRef} tabIndex={-1} className="flex flex-1 flex-col outline-none">
         <Outlet />
       </main>
+      <RouteAnnouncer mainRef={mainRef} />
       <ScrollRestoration />
     </div>
   );

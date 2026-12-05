@@ -143,7 +143,7 @@ export function HistoryControls({
           data-testid="history-panel"
           className="bg-surface animate-drop-in absolute top-full right-0 z-30 mt-2 w-72 origin-top-right rounded-2xl border border-slate-200 p-2 shadow-xl"
         >
-          <p className="px-2 pt-1 pb-2 text-xs font-semibold text-slate-400">History</p>
+          <p className="px-2 pt-1 pb-2 text-xs font-semibold text-slate-500">History</p>
           <ol className="max-h-80 overflow-y-auto">
             <li>
               <button
@@ -176,7 +176,7 @@ export function HistoryControls({
                       ? "text-ink bg-slate-100 font-bold"
                       : done
                         ? "text-slate-700"
-                        : "text-slate-400 italic",
+                        : "text-slate-500 italic",
                   )}
                 >
                   {step.label}

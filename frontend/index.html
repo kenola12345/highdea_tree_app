@@ -4,6 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Highdea Tree: visualize and organize your ideas as a tree." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f7f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1812" media="(prefers-color-scheme: dark)" />
+    <meta name="application-name" content="Highdea Tree" />
+    <!-- シェア時の見え方（ページごとの題名・説明は src/lib/useDocumentMeta.ts が書き換える） -->
+    <meta property="og:site_name" content="Highdea Tree" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Highdea Tree" />
+    <meta
+      property="og:description"
+      content="Highdea Tree: visualize and organize your ideas as a tree."
+    />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A cute tree with idea cards growing from its branches" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="/og-image.png" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Highdea Tree</title>
     <!-- 最初の描画の前にテーマを決め、ライト→ダークのちらつきを防ぐ（src/lib/theme.ts と同じ判定） -->
@@ -22,6 +40,9 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript
+      >Highdea Tree needs JavaScript to run. Please turn it on and reload the page.</noscript
+    >
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

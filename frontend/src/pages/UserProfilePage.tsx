@@ -9,6 +9,7 @@ import { Pagination } from "../components/Pagination";
 import { Spinner } from "../components/Spinner";
 import { ProfileHeader } from "../features/explore/ProfileHeader";
 import { TreeCard } from "../features/trees/TreeCard";
+import { useDocumentMeta } from "../lib/useDocumentMeta";
 import { NotFound } from "./NotFoundPage";
 
 /**
@@ -20,6 +21,8 @@ export default function UserProfilePage() {
   const [searchParams] = useSearchParams();
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const { data, isPending, isError, notFound, refetch } = useUserProfile(username, page);
+
+  useDocumentMeta(data ? data.user.displayName : null);
 
   if (notFound) return <NotFound />;
   return (

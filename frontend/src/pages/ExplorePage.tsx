@@ -9,9 +9,11 @@ import { CategoryChips } from "../features/explore/CategoryChips";
 import { ExploreFeed } from "../features/explore/ExploreFeed";
 import { ExploreSearch } from "../features/explore/ExploreSearch";
 import { HeroTrees } from "../features/explore/HeroTrees";
+import { useDocumentMeta } from "../lib/useDocumentMeta";
 
 /** Explore（P-07）: 全ユーザーの公開ツリー。検索・カテゴリ・ページは URL に持ち、共有や再読み込みで同じ一覧を開ける */
 export default function ExplorePage() {
+  useDocumentMeta("Explore", "Browse public idea trees from everyone and see how others think.");
   const [searchParams, setSearchParams] = useSearchParams();
   const q = searchParams.get("q") ?? "";
   const category = searchParams.get("category") ?? undefined;

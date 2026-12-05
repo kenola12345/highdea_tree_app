@@ -2,6 +2,7 @@
 import { Link } from "react-router";
 
 import { PageContainer } from "../components/PageContainer";
+import { useDocumentMeta } from "../lib/useDocumentMeta";
 
 /**
  * 「存在しないか公開されていない」ページ。非公開ツリーや退会ユーザーでも同じ表示にして、
@@ -9,6 +10,7 @@ import { PageContainer } from "../components/PageContainer";
  * 各ページは主なリソースが 404 のときにこの部品を表示する。
  */
 export function NotFound() {
+  useDocumentMeta("Page not found");
   return (
     <PageContainer className="py-16 text-center md:py-24">
       <p className="text-brand-700 text-sm font-semibold">404</p>
