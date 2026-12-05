@@ -10,6 +10,12 @@ test.beforeEach(async ({ page }) => {
   await loginAs(page, "alice@example.com");
   treeId = await treeIdByTitle(page.request, "Startup ideas");
   await page.goto(`/trees/${treeId}/edit`);
+  // 狭い画面では、全体が収まる倍率だと点（と題名のラベル）で出る。カードを操作するテストは、カードが見えるまで拡大する
+  await expect(page.getByTestId("tree-canvas")).toBeVisible();
+  const zoomIn = page.getByRole("button", { name: "Zoom in" });
+  for (let i = 0; i < 8 && (await page.getByTestId("node-card").count()) < 3; i++) {
+    await zoomIn.click();
+  }
   await expect(page.getByTestId("node-card").first()).toBeVisible();
   cdp = await page.context().newCDPSession(page);
 });

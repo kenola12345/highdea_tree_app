@@ -277,7 +277,7 @@ function MainMenu({
           : "invisible -translate-y-2 scale-95 opacity-0",
       )}
     >
-      <p className={clsx("mb-2 text-xs font-semibold text-slate-400", riseIn(0))}>Menu</p>
+      <p className={clsx("mb-2 text-xs font-semibold text-slate-500", riseIn(0))}>Menu</p>
       {pages.map((page, index) => (
         <NavLink key={page.to} to={page.to} end={page.end} className={menuLinkClass(index + 1)}>
           {page.label}
@@ -287,7 +287,7 @@ function MainMenu({
       {user && (
         <div className={riseIn(pages.length + 1)}>
           <hr className="my-5 border-slate-200" />
-          <p className="mb-2 text-xs font-semibold text-slate-400">Account</p>
+          <p className="mb-2 text-xs font-semibold text-slate-500">Account</p>
           <Link
             to={`/u/${user.username}`}
             className="hover:text-ink block py-1 text-sm font-semibold text-slate-600"

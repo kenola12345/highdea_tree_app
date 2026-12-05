@@ -1,6 +1,7 @@
 import type { NodeConnection, NodeGroup, NodeSkeleton, TreeCanvasStyle } from "@highdea/shared";
 import clsx from "clsx";
 import {
+  type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
@@ -17,17 +18,25 @@ import { CANVAS_DEFAULTS } from "./canvasTheme";
 import { ConnectionLine, connectionMidpoint } from "./ConnectionLine";
 import { GridBackground } from "./GridBackground";
 import { CanvasItem, GroupBox } from "./GroupBox";
+import { arrowDirection, nextByDirection } from "./keyboardNav";
 import { cardSize, type LaidOutNode, layoutTree } from "./layout";
 import { MiniMap } from "./MiniMap";
 import { NodeCard } from "./NodeCard";
 import { NodeCounter } from "./NodeCounter";
 import { curveMidpoint, linkGeometry, NodeLink } from "./NodeLink";
+import { ROLE_INFO } from "./nodeStyles";
 import { useAutoCardSizes } from "./useAutoCardSizes";
-import { useFreshIds, useIsTyping } from "./useCanvasMotion";
+import { IS_AUTOMATED, useFreshIds, useIsTyping } from "./useCanvasMotion";
 import { useLoadNodeDetails } from "./useNodeDetails";
 import { useVisibleNodes } from "./useVisibleNodes";
 import { useZoom } from "./useZoom";
-import { type DetailLevel, fitTransform, type ViewTransform, visibleWorldRect } from "./viewport";
+import {
+  type DetailLevel,
+  fitTransform,
+  NARROW_WIDTH,
+  type ViewTransform,
+  visibleWorldRect,
+} from "./viewport";
 import { ZoomControls } from "./ZoomControls";
 
 /** エディタがキャンバスを操作するための API */
@@ -112,6 +121,11 @@ const NO_GROUPS: NodeGroup[] = [];
 const DOUBLE_TAP_MS = 300;
 /** 最初の表示の最小倍率（短い題名が読める倍率） */
 const INITIAL_MIN_SCALE = 0.45;
+/** 狭い画面（スマホ）の最初の表示の最小倍率。点に題名が付くので、小さくても全体が分かる */
+const INITIAL_MIN_SCALE_NARROW = 0.2;
+/** 点の題名ラベルを出す最小の倍率と、画面内の点の数の上限（多いと重なって読めない） */
+const DOT_LABEL_MIN_SCALE = 0.12;
+const DOT_LABEL_MAX_COUNT = 120;
 
 /**
  * ツリーのキャンバス（エディタ P-05 とビューア P-06 で共通）。
@@ -271,17 +285,85 @@ export function TreeCanvas({
     fittedFor.current = treeId;
     const fit = fitTransform(baseLayout.bounds, size.width, size.height);
     const root = baseLayout.nodes.find((n) => n.isRoot);
-    if (fit.k >= INITIAL_MIN_SCALE || !root) {
+    const minScale = size.width < NARROW_WIDTH ? INITIAL_MIN_SCALE_NARROW : INITIAL_MIN_SCALE;
+    if (fit.k >= minScale || !root) {
       setView(fit);
       return;
     }
-    const k = INITIAL_MIN_SCALE;
+    const k = minScale;
     setView({ k, x: size.width / 2 - root.x * k, y: size.height / 2 - root.y * k });
   }, [treeId, size, baseLayout, setView]);
 
   function fit() {
     setView(fitTransform(bounds, size.width, size.height));
   }
+
+  /** キーボードで選んだアイデアが見える範囲の外なら、そこへ画面を動かす（見える範囲の端から少し内側までを「見えている」とする） */
+  function revealNode(node: LaidOutNode) {
+    const margin = 60;
+    const sx = node.x * transform.k + transform.x;
+    const sy = node.y * transform.k + transform.y;
+    const inside =
+      sx > margin && sy > margin && sx < size.width - margin && sy < size.height - margin;
+    if (!inside) centerOn({ x: node.x, y: node.y });
+  }
+
+  /**
+   * キャンバスにフォーカスがあるときのキーボード操作（マウスやタッチなしで使えるように）:
+   * 矢印 → 隣のアイデアを選ぶ、Home → 中心のアイデア、Shift+矢印 → 画面を動かす、+/- → 拡大・縮小、Esc → 選択解除。
+   * Enter（開く・編集）、Tab（枝を追加）、Delete は、選択中にエディタ（useEditorKeys）が受け持つ。
+   */
+  function onCanvasKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    // キャンバス自身にフォーカスがあるときだけ（ツールバーやボタンの中のキーは邪魔しない）
+    if (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey) return;
+    const direction = arrowDirection(e.key);
+    if (direction && e.shiftKey) {
+      const step = 80;
+      const dx = direction === "left" ? step : direction === "right" ? -step : 0;
+      const dy = direction === "up" ? step : direction === "down" ? -step : 0;
+      setView({ ...transform, x: transform.x + dx, y: transform.y + dy });
+      e.preventDefault();
+      return;
+    }
+    if (direction || e.key === "Home") {
+      const root = layout.nodes.find((n) => n.isRoot);
+      const nextId =
+        e.key === "Home" || !selectedId
+          ? (root?.id ?? null)
+          : nextByDirection(layout.nodes, selectedId, direction ?? "right");
+      const next = nextId ? layout.byId.get(nextId) : undefined;
+      e.preventDefault();
+      if (next) {
+        onNodeSelect?.(next.id);
+        revealNode(next);
+      }
+    } else if (e.key === "+" || e.key === "=") {
+      zoomIn();
+      e.preventDefault();
+    } else if (e.key === "-") {
+      zoomOut();
+      e.preventDefault();
+    } else if (e.key === "Escape") {
+      onNodeSelect?.(null);
+    }
+  }
+
+  // 選んだアイデアを、スクリーンリーダーに読み上げる（題名・種類・位置づけ）
+  const announcement = useMemo(() => {
+    const node = selectedId ? layout.byId.get(selectedId) : undefined;
+    if (!node) return "";
+    const children = layout.nodes.filter((n) => n.parentId === node.id).length;
+    const parts = [
+      node.title,
+      node.isRoot
+        ? "Center idea"
+        : node.role
+          ? ROLE_INFO[node.role].label
+          : node.type.toLowerCase(),
+    ];
+    if (children > 0) parts.push(`${String(children)} ${children === 1 ? "branch" : "branches"}`);
+    return parts.join(", ");
+  }, [selectedId, layout]);
 
   useImperativeHandle(
     apiRef,
@@ -361,7 +443,21 @@ export function TreeCanvas({
 
   const selected = selectedId ? layout.byId.get(selectedId) : undefined;
   // 静かな揺れは、読める大きさのカードが少ないときだけ（多いと重くなる）
-  const idle = level === "card" && visible.length <= IDLE_MAX_CARDS;
+  // 点の題名ラベル: 倍率を 0.05 刻みにまとめ、ズームのたびに全部の点を描き直さない
+  const labelScale = Math.round(transform.k * 20) / 20;
+  const labelBackground = canvas?.backgroundColor ?? CANVAS_DEFAULTS.background;
+  const dotLabel = useMemo(
+    () =>
+      level === "dot" && labelScale >= DOT_LABEL_MIN_SCALE && visible.length <= DOT_LABEL_MAX_COUNT
+        ? {
+            scale: labelScale,
+            color: readableTextColor(labelBackground),
+            halo: labelBackground,
+          }
+        : null,
+    [level, labelScale, labelBackground, visible.length],
+  );
+  const idle = level === "card" && visible.length <= IDLE_MAX_CARDS && !IS_AUTOMATED;
   const selectedRect = selected
     ? (() => {
         const { width, height } = cardSize(selected);
@@ -399,13 +495,20 @@ export function TreeCanvas({
   return (
     <div
       ref={containerRef}
-      className="bg-canvas relative h-full w-full touch-none overflow-hidden overscroll-none"
+      className="bg-canvas relative h-full w-full touch-none overflow-hidden overscroll-none focus-visible:outline-offset-[-3px]"
       data-testid="tree-canvas"
-      role="region"
-      aria-label="Tree canvas. Drag to pan; zoom with the buttons or by pinching."
+      role="application"
+      aria-roledescription="tree canvas"
+      aria-label="Idea tree. Arrow keys move between ideas, Home goes to the center idea, Shift with arrows pans, plus and minus zoom."
+      aria-activedescendant={selectedId ? `idea-${selectedId}` : undefined}
+      tabIndex={0}
+      onKeyDown={onCanvasKeyDown}
       // ドラッグ・入力中は、静かな動きを止める（manifests/nodes.md §3.5 Living canvas）
       data-calm={typing || (liftedIds?.size ?? 0) > 0 || undefined}
     >
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       <svg
         ref={svgRef}
         className={clsx(
@@ -517,6 +620,7 @@ export function TreeCanvas({
                 lifted={liftedIds?.has(n.id) ?? false}
                 fresh={freshIds.has(n.id)}
                 idle={idle}
+                dotLabel={dotLabel}
               />
             ))}
           </g>

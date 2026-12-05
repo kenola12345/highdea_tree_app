@@ -11,9 +11,14 @@ export const DOT_BELOW = 0.35;
 /** これ以上の倍率でカード全体を描き、中身（メモ・画像など）を取得する */
 export const CARD_FROM = 0.6;
 
-/** 倍率から描き方を決める */
-export function detailLevel(k: number): DetailLevel {
-  if (k < DOT_BELOW) return "dot";
+/** 狭い画面（スマホ）では、短い題名が小さすぎて読めないので、点（と題名のラベル）にする倍率を上げる */
+export const DOT_BELOW_NARROW = 0.45;
+/** 画面の幅がこれ未満なら狭い画面として扱う（px） */
+export const NARROW_WIDTH = 640;
+
+/** 倍率から描き方を決める。narrow は狭い画面（スマホ） */
+export function detailLevel(k: number, narrow = false): DetailLevel {
+  if (k < (narrow ? DOT_BELOW_NARROW : DOT_BELOW)) return "dot";
   if (k < CARD_FROM) return "title";
   return "card";
 }

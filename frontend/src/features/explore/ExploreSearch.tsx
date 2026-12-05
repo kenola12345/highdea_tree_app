@@ -62,7 +62,7 @@ export function ExploreSearch({ value, onSearch }: ExploreSearchProps) {
             lastSent.current = "";
             onSearch("");
           }}
-          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-lg text-slate-400 hover:text-slate-700"
+          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-lg text-slate-500 hover:text-slate-700"
         >
           ×
         </button>

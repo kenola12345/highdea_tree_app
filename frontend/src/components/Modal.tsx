@@ -98,7 +98,7 @@ export function Modal({ open, title, onClose, children, footer, testId }: ModalP
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="hover:text-ink -mr-2 flex size-11 items-center justify-center rounded-full text-2xl leading-none text-slate-400 hover:bg-slate-100 md:size-9"
+            className="hover:text-ink -mr-2 flex size-11 items-center justify-center rounded-full text-2xl leading-none text-slate-500 hover:bg-slate-100 md:size-9"
           >
             ×
           </button>

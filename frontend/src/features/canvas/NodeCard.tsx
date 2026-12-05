@@ -54,7 +54,12 @@ type NodeCardProps = {
   fresh?: boolean;
   /** 静かな揺れ（浮く・息をする）を付ける。カードが多いときは付けない */
   idle?: boolean;
+  /** 点のとき、横に題名のラベルを出す（画面上で読める大きさになるよう、倍率の逆数で描く）。出さないなら null */
+  dotLabel?: DotLabel | null;
 };
+
+/** 点の題名ラベルの描き方（画面上の文字の大きさ・色・縁取りの色。倍率は粗くまとめて渡し、ズームのたびに描き直さない） */
+export type DotLabel = { scale: number; color: string; halo: string };
 
 type Appearance = ReturnType<typeof cardAppearance>;
 type Metrics = ReturnType<typeof textMetrics>;
@@ -135,6 +140,7 @@ export const NodeCard = memo(function NodeCard({
   lifted = false,
   fresh = false,
   idle = false,
+  dotLabel = null,
 }: NodeCardProps) {
   const { width, height } = cardSize(node);
   const padding = shapePadding(node.shape, width, height);
@@ -151,24 +157,48 @@ export const NodeCard = memo(function NodeCard({
   });
 
   if (level === "dot") {
+    const radius = node.isRoot ? 28 : 18;
+    const fontSize = 11 / (dotLabel?.scale ?? 1);
     return (
-      <circle
-        data-node-id={node.id}
-        data-testid="node-dot"
-        cx={node.x}
-        cy={node.y}
-        r={node.isRoot ? 28 : 18}
-        className={clsx(
-          "transition-opacity duration-200",
-          selected && "stroke-brand-700",
-          highlighted && "stroke-sun",
+      <>
+        <circle
+          id={`idea-${node.id}`}
+          data-node-id={node.id}
+          data-testid="node-dot"
+          cx={node.x}
+          cy={node.y}
+          r={radius}
+          className={clsx(
+            "transition-opacity duration-200",
+            selected && "stroke-brand-700",
+            highlighted && "stroke-sun",
+          )}
+          style={{
+            fill: node.cardColor ?? (node.isRoot ? look.background : (look.accent ?? look.text)),
+            opacity: dimmed ? 0.25 : 1,
+          }}
+          strokeWidth={selected || highlighted ? 8 : 0}
+        />
+        {dotLabel && (
+          // 縮小して点になっても、何のアイデアか分かるように題名を添える（押す対象にはしない）
+          <text
+            data-testid="dot-label"
+            x={node.x}
+            y={node.y + radius + fontSize * 1.15}
+            textAnchor="middle"
+            fontSize={fontSize}
+            fontWeight={700}
+            fill={dotLabel.color}
+            stroke={dotLabel.halo}
+            strokeWidth={fontSize * 0.28}
+            paintOrder="stroke"
+            pointerEvents="none"
+            opacity={dimmed ? 0.35 : 1}
+          >
+            {node.title.length > 20 ? `${node.title.slice(0, 19)}…` : node.title}
+          </text>
         )}
-        style={{
-          fill: node.cardColor ?? (node.isRoot ? look.background : (look.accent ?? look.text)),
-          opacity: dimmed ? 0.25 : 1,
-        }}
-        strokeWidth={selected || highlighted ? 8 : 0}
-      />
+      </>
     );
   }
 
@@ -178,9 +208,10 @@ export const NodeCard = memo(function NodeCard({
       y={y}
       width={width}
       height={height}
+      id={`idea-${node.id}`}
       data-node-id={node.id}
       className="overflow-visible transition-[opacity,filter] duration-200"
-      style={{ opacity: dimmed ? 0.28 : 1, filter: dimmed ? "blur(1.2px)" : undefined }}
+      style={{ opacity: dimmed ? 0.7 : 1, filter: dimmed ? "blur(1.6px)" : undefined }}
     >
       {/* 外側の div が浮く・息をする（transform）。内側のカードは出現・持ち上げ・ホバーを受け持つ */}
       <div
@@ -202,7 +233,7 @@ export const NodeCard = memo(function NodeCard({
           data-shape={node.shape}
           data-role={node.role ?? undefined}
           data-dimmed={dimmed || undefined}
-          aria-selected={selected}
+          aria-current={selected || undefined}
           // 背景・文字・枠はプリセットと種類から（選んだカードの色・文字の色が優先: cardAppearance）
           style={{
             background: look.background,
@@ -361,7 +392,7 @@ function CardContent({
   return (
     <>
       {node.type !== "TEXT" && (
-        <div className="relative flex size-14 shrink-0 items-center justify-center self-center overflow-hidden rounded-lg bg-slate-100 text-xl text-slate-400">
+        <div className="relative flex size-14 shrink-0 items-center justify-center self-center overflow-hidden rounded-lg bg-slate-100 text-xl text-slate-500">
           <Picture node={node} thumbnail={thumbnail} large={false} />
         </div>
       )}
@@ -395,7 +426,7 @@ function Picture({
         <span
           aria-hidden="true"
           className={clsx(
-            "flex size-full items-center justify-center text-slate-400",
+            "flex size-full items-center justify-center text-slate-500",
             large ? "text-3xl" : "text-xl",
           )}
         >

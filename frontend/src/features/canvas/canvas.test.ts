@@ -113,6 +113,13 @@ describe("viewport culling", () => {
     expect(detailLevel(1)).toBe("card");
   });
 
+  it("uses dots up to a higher zoom on narrow screens, where short titles are too small to read", () => {
+    expect(detailLevel(0.4)).toBe("title");
+    expect(detailLevel(0.4, true)).toBe("dot");
+    expect(detailLevel(0.5, true)).toBe("title");
+    expect(detailLevel(0.7, true)).toBe("card");
+  });
+
   it("fits the whole tree on screen without zooming past 100%", () => {
     const t = fitTransform({ minX: -100, minY: -50, maxX: 100, maxY: 50 }, 1000, 800);
 
